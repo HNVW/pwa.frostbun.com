@@ -1,0 +1,30 @@
+{
+  "name": "pwa",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-30",
+  "workers_dev": false,
+  "assets": {
+    "directory": "public",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/img/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "pwa",
+      "database_id": "REPLACE_AFTER_D1_CREATE"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "FILES",
+      "bucket_name": "pwa"
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "pwa.frostbun.com",
+      "custom_domain": true
+    }
+  ]
+}

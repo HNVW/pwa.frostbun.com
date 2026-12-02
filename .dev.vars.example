@@ -1,0 +1,6 @@
+# Dev-only identity: bypasses Cloudflare Access locally. Remove it to exercise real Access headers.
+DEV_EMAIL=you@example.com
+# Optional: push notifications. Generate with `bunx web-push generate-vapid-keys`.
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
+VAPID_SUBJECT=

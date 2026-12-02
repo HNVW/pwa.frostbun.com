@@ -1,0 +1,24 @@
+{
+  "name": "pwa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "bun test",
+    "check": "tsc --noEmit",
+    "db:migrate": "wrangler d1 migrations apply pwa --remote",
+    "db:migrate:local": "wrangler d1 migrations apply pwa --local",
+    "db:create": "wrangler d1 create pwa",
+    "r2:create": "wrangler r2 bucket create pwa --location apac"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261031.1",
+    "@types/bun": "^1.4.4",
+    "typescript": "^5.9.0",
+    "wrangler": "^4.156.0"
+  },
+  "dependencies": {
+    "@block65/webcrypto-web-push": "^2.0.0"
+  }
+}

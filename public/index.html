@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="vi-vn" data-scheme="paper">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A progressive web app template on a Cloudflare Worker: Access login, Web Push, themes, i18n, profile, D1 and R2.">
+<meta name="theme-color" content="#f9f6f2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="preload" href="/fonts/publicsans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/publicsans-vi.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/app.css">
+<title>PWA Template</title>
+<script>
+  // Runs before first paint: scheme and language from the last visit, so neither flashes wrong.
+  (function () {
+    var scheme = localStorage.getItem("scheme") || "paper";
+    document.documentElement.dataset.scheme = scheme;
+    document.documentElement.lang = localStorage.getItem("lang") || "vi-vn";
+    var meta = document.querySelector('meta[name="theme-color"]');
+    var paper = { paper: "#f9f6f2", newsprint: "#f1f4f6", moss: "#f2f6ee", porcelain: "#f7f6fa", midnight: "#101419", ink: "#120f0c", plum: "#150f15", forest: "#0e130f" };
+    if (meta && paper[scheme]) meta.content = paper[scheme];
+  })();
+</script>
+</head>
+<body>
+<nav>
+  <a class="brand" href="/" id="home"></a>
+  <div class="nav-actions">
+    <button type="button" class="avatar-btn" id="me" aria-haspopup="dialog"><span class="avatar" id="me-avatar"></span></button>
+    <button type="button" class="icon-btn" id="settings" aria-haspopup="dialog">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </div>
+</nav>
+<main id="app" class="wrap"></main>
+
+<dialog id="settings-dialog" aria-labelledby="settings-title">
+  <div class="dialog-head"><h2 id="settings-title"></h2>
+    <button type="button" class="btn btn-quiet" data-close="settings-dialog"></button></div>
+  <div class="stack">
+    <div class="settings-section settings-section--first">
+      <span class="muted" id="settings-notify-label"></span>
+      <button type="button" class="btn lang-opt" id="notify" aria-pressed="false">
+        <span id="notify-state"></span><span class="muted" id="notify-action"></span>
+      </button>
+      <p class="muted" id="notify-hint"></p>
+      <button type="button" class="btn" id="notify-test"></button>
+    </div>
+
+    <div class="settings-section">
+      <span class="muted" id="settings-lang-label"></span>
+      <div class="stack" id="lang-list" role="group" aria-labelledby="settings-lang-label"></div>
+    </div>
+
+    <div class="settings-section">
+      <span class="muted" id="settings-scheme-label"></span>
+      <div class="scheme-grid" id="scheme-grid" role="group" aria-labelledby="settings-scheme-label"></div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="profile-dialog" aria-labelledby="profile-title">
+  <form id="profile-form">
+    <div class="dialog-head"><h2 id="profile-title"></h2>
+      <button type="button" class="btn btn-quiet" data-close="profile-dialog"></button></div>
+    <div class="avatar-field">
+      <span class="muted" id="profile-avatar-label"></span>
+      <div class="avatar-row">
+        <span class="avatar" id="profile-avatar" aria-hidden="true"></span>
+        <div class="stack">
+          <label class="btn file">
+            <span id="profile-avatar-btn"></span>
+            <input id="profile-avatar-input" name="avatar" type="file" accept="image/*" class="file-input">
+          </label>
+          <button type="button" class="btn btn-quiet" id="profile-avatar-remove"></button>
+        </div>
+      </div>
+      <p class="muted" id="profile-avatar-hint"></p>
+    </div>
+    <label><span id="profile-name-label"></span><input name="name" maxlength="60" data-autofocus required></label>
+    <p class="muted" id="profile-hint"></p>
+    <div class="dialog-foot">
+      <button type="button" class="btn btn-danger" id="logout">
+        <span id="logout-label"></span>
+        <span class="muted" id="who"></span>
+      </button>
+      <button class="btn btn-primary" id="profile-save"></button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module">
+import { DICTS, ERROR_KEYS, LANGUAGES, SCHEMES } from "/i18n.js";
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const app = $("#app");
+
+// On a phone, focusing a field inside a dialog opens the keyboard and covers half the screen before the
+// person has read what the dialog says. Desktop keeps the convenience. Width only: a touchscreen laptop
+// reports a coarse pointer but is still a desktop layout.
+function autofocusIn(dlg) {
+  if (!window.matchMedia("(min-width: 620px)").matches) return;
+  dlg?.querySelector("[data-autofocus]")?.focus();
+}
+
+/* ---------- i18n ---------- */
+
+const DEFAULT_LANG = "vi-vn";
+let lang = (localStorage.getItem("lang") || DEFAULT_LANG).toLowerCase();
+if (!DICTS[lang]) lang = DEFAULT_LANG;
+const TEXT_PARAMS = /\{(\w+)\}/g;
+
+function t(key, params) {
+  const s = DICTS[lang][key] ?? DICTS["en-us"][key] ?? key;
+  return params ? s.replace(TEXT_PARAMS, (m, k) => (k in params ? String(params[k]) : m)) : s;
+}
+
+// Unknown API strings still surface: show the server text rather than a bare "error".
+function errorText(message) {
+  if (ERROR_KEYS[message]) return t(ERROR_KEYS[message]);
+  const prefixed = Object.keys(ERROR_KEYS).find((k) => message.startsWith(k));
+  return prefixed ? t(ERROR_KEYS[prefixed]) : t("error.generic", { error: message });
+}
+
+const bytes = (n) => {
+  const units = ["B", "KB", "MB", "GB"];
+  let i = 0;
+  while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+  return `${n < 10 && i > 0 ? n.toFixed(1) : Math.round(n)} ${units[i]}`;
+};
+
+/* ---------- scheme ---------- */
+
+let scheme = localStorage.getItem("scheme") || "paper";
+if (!SCHEMES.some((s) => s.id === scheme)) scheme = SCHEMES[0].id;
+const PAPER_HEX = { paper: "#f9f6f2", newsprint: "#f1f4f6", moss: "#f2f6ee", porcelain: "#f7f6fa", midnight: "#101419", ink: "#120f0c", plum: "#150f15", forest: "#0e130f" };
+
+function applyScheme(id, persist = true) {
+  scheme = SCHEMES.some((s) => s.id === id) ? id : SCHEMES[0].id;
+  document.documentElement.dataset.scheme = scheme;
+  $('meta[name="theme-color"]').content = PAPER_HEX[scheme];
+  if (persist) localStorage.setItem("scheme", scheme);
+}
+
+function applyLang(code, repaint = true) {
+  code = String(code).toLowerCase();
+  if (!DICTS[code]) return;
+  lang = code;
+  document.documentElement.lang = code;
+  localStorage.setItem("lang", code);
+  paintChrome();
+  if (repaint) render();
+}
+
+/* ---------- api ---------- */
+
+// A 25 MB upload can outlive the default BodyStreamBuffer; the Worker rejects anything over 25 MB anyway.
+const FILE_LIMIT = 25 * 1024 * 1024;
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: opts.body instanceof FormData ? {} : { "content-type": "application/json" }, ...opts });
+  if (res.status === 401) {
+    app.innerHTML = `<p class="empty">${esc(t("push.notSignedIn"))}</p>`;
+    throw new Error("unauthenticated");
+  }
+  const data = res.status === 204 ? null : await res.json().catch(() => null);
+  if (!res.ok) throw new Error((data && data.error) || res.statusText);
+  return data;
+}
+
+function fail(err) {
+  alert(err.message === "unauthenticated" ? t("push.notSignedIn") : errorText(err.message || String(err)));
+}
+
+/* ---------- notifications ---------- */
+
+const b64uToBytes = (s) => {
+  const pad = s.replace(/-/g, "+").replace(/_/g, "/");
+  return Uint8Array.from(atob(pad + "=".repeat((4 - (pad.length % 4)) % 4)), (c) => c.charCodeAt(0));
+};
+
+async function pushState() {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return "unsupported";
+  if (Notification.permission === "denied") return "blocked";
+  const reg = await navigator.serviceWorker.ready.catch(() => null);
+  if (!reg) return "unsupported";
+  const sub = await reg.pushManager.getSubscription();
+  return sub ? "on" : "off";
+}
+
+async function enablePush() {
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") return false;
+  const { publicKey } = await api("/api/push/key");
+  if (!publicKey) throw new Error(t("push.unconfigured"));
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(publicKey) });
+  await api("/api/push/subscribe", { method: "POST", body: JSON.stringify(sub.toJSON()) });
+  return true;
+}
+
+async function disablePush() {
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  if (!sub) return;
+  await api("/api/push/subscribe", { method: "DELETE", body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {});
+  await sub.unsubscribe();
+}
+
+async function togglePush() {
+  const state = await pushState().catch(() => "unsupported");
+  if (state === "unsupported") return alert(t("push.unsupported"));
+  if (state === "blocked") return alert(t("push.blocked"));
+  try {
+    if (state === "on") await disablePush();
+    else if (!(await enablePush())) return;
+    await paintNotify();
+  } catch (err) { fail(err); }
+}
+
+async function paintNotify() {
+  const btn = $("#notify");
+  if (!btn) return;
+  const state = await pushState().catch(() => "unsupported");
+  const label = state === "on" ? t("push.on") : state === "blocked" ? t("push.blockedShort") : state === "unsupported" ? t("push.unsupportedShort") : t("push.off");
+  $("#notify-state").textContent = label;
+  $("#notify-action").textContent = state === "on" || state === "off" ? t("push.toggle") : "";
+  $("#notify-hint").textContent = t("push.hint");
+  btn.setAttribute("aria-pressed", String(state === "on"));
+  btn.disabled = state === "unsupported" || state === "blocked";
+  btn.onclick = togglePush;
+  const test = $("#notify-test");
+  test.hidden = state !== "on";
+  test.onclick = async () => {
+    try {
+      const { sent } = await api("/api/push/test", { method: "POST", body: "{}" });
+      alert(sent ? t("settings.testPushSent") : t("push.unconfigured"));
+    } catch (err) { fail(err); }
+  };
+}
+
+/* ---------- profile ---------- */
+
+let me = null;
+// A file picked but not yet saved is previewed from an object URL; the previous one is revoked so switching
+// files does not leak a blob for the life of the page.
+let previewUrl = null;
+function previewAvatar(file) {
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = file ? URL.createObjectURL(file) : null;
+  paintAvatar(previewUrl ?? me?.avatar ?? null);
+}
+
+// One glyph per person: the uploaded picture when there is one, else the first character of the name. The
+// same markup is used in the nav and in the profile dialog.
+function paintAvatar(src) {
+  const initial = (me?.name || "?").trim().charAt(0).toUpperCase();
+  for (const el of $$(".avatar")) {
+    el.style.backgroundImage = src ? `url("${src}")` : "";
+    el.dataset.initial = src ? "" : initial;
+  }
+}
+
+async function openProfile() {
+  me = me ?? (await api("/api/me"));
+  $("#profile-form").elements.name.value = me.name === me.email ? "" : me.name;
+  $("#who").textContent = me.email;
+  $("#profile-avatar-remove").hidden = !me.avatar;
+  $("#profile-avatar-input").value = "";
+  paintAvatar(me.avatar);
+  const dlg = $("#profile-dialog");
+  dlg.showModal();
+  autofocusIn(dlg);
+}
+
+$("#profile-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  try {
+    const name = f.elements.name.value.trim();
+    if (!name) return alert(t("error.name"));
+    me = await api("/api/me", { method: "PATCH", body: JSON.stringify({ name }) });
+    const file = f.elements.avatar.files[0];
+    if (file) {
+      const fd = new FormData();
+      fd.append("file", file);
+      me = { ...me, avatar: (await api("/api/me/avatar", { method: "POST", body: fd })).avatar };
+    }
+    previewAvatar(null);
+    f.elements.avatar.value = "";
+    paintAvatar(me.avatar);
+    paintChrome();
+    $("#me").title = me.name;
+    $("#profile-dialog").close();
+  } catch (err) { fail(err); }
+};
+
+$("#profile-avatar-input").onchange = (e) => {
+  const file = e.target.files[0];
+  if (file) previewAvatar(file);
+};
+
+$("#profile-avatar-remove").onclick = async () => {
+  try {
+    await api("/api/me/avatar", { method: "DELETE" });
+    me = { ...me, avatar: null };
+    previewAvatar(null);
+    $("#profile-avatar-remove").hidden = true;
+    $("#profile-avatar-input").value = "";
+  } catch (err) { fail(err); }
+};
+
+/* ---------- settings ---------- */
+
+// A scheme option previews itself: its paper, a mid tone, its ink and its signal, read off a probe element
+// once. Both the background AND the ink come from the option's own scheme, or a dark option would print
+// dark ink on dark paper whenever the current scheme is light.
+const schemeCache = new Map();
+function schemeTokens(id) {
+  if (!schemeCache.has(id)) {
+    const probe = document.createElement("div");
+    probe.dataset.scheme = id;
+    probe.style.cssText = "position:absolute;visibility:hidden";
+    document.body.append(probe);
+    const cs = getComputedStyle(probe);
+    const read = (k) => cs.getPropertyValue(k).trim() || "transparent";
+    schemeCache.set(id, { paper: read("--paper"), swatches: ["--paper", "--sunken", "--ink", "--accent"].map(read), ink: read("--ink") });
+    probe.remove();
+  }
+  return schemeCache.get(id);
+}
+
+function paintSettings() {
+  $("#scheme-grid").innerHTML = SCHEMES.map((s) => `
+    <button type="button" class="scheme-opt" data-scheme-id="${s.id}" aria-pressed="${s.id === scheme}"
+      style="background:${schemeTokens(s.id).paper};color:${schemeTokens(s.id).ink};--opt-ink:${schemeTokens(s.id).ink}">
+      <span class="swatches" aria-hidden="true">${schemeTokens(s.id).swatches.map((c) => `<span style="background:${c}"></span>`).join("")}</span>
+      <span>${esc(t("scheme." + s.id))}</span>
+    </button>`).join("");
+  $("#lang-list").innerHTML = LANGUAGES.map((l) => `
+    <button type="button" class="btn lang-opt" data-lang="${l.code}" aria-pressed="${l.code === lang}">
+      <span>${esc(l.label)}</span><span class="muted">${l.code === DEFAULT_LANG ? esc(t("settings.default")) : ""}</span>
+    </button>`).join("");
+  $("#scheme-grid").onclick = (e) => {
+    const btn = e.target.closest("[data-scheme-id]");
+    if (!btn) return;
+    applyScheme(btn.dataset.schemeId);
+    paintSettings();
+  };
+  $("#lang-list").onclick = (e) => {
+    const btn = e.target.closest("[data-lang]");
+    if (!btn) return;
+    applyLang(btn.dataset.lang);
+    paintSettings();
+  };
+}
+
+function openSettings() {
+  paintSettings();
+  const dlg = $("#settings-dialog");
+  dlg.showModal();
+  autofocusIn(dlg);
+}
+
+/* ---------- chrome ---------- */
+
+function paintChrome() {
+  document.title = t("brand");
+  $("#home").textContent = t("brand");
+  $("#home").title = t("brand");
+  $("#settings").title = t("nav.settings");
+  $("#settings").setAttribute("aria-label", t("nav.settings"));
+  $("#me").title = t("nav.me");
+  $("#me").setAttribute("aria-label", t("nav.me"));
+  $("#notify-test").textContent = t("settings.testPush");
+  for (const [sel, text] of [
+    ["#settings-notify-label", "settings.notifications"],
+    ["#logout-label", "nav.logout"],
+    ["#profile-dialog .dialog-head h2", "profile.title"],
+    ["#profile-name-label", "profile.name"],
+    ["#profile-avatar-label", "profile.avatar"],
+    ["#profile-avatar-btn", "profile.replaceAvatar"],
+    ["#profile-avatar-remove", "profile.removeAvatar"],
+    ["#profile-avatar-hint", "profile.avatarHint"],
+    ["#profile-hint", "profile.hint"],
+    ["#profile-save", "common.save"],
+    ["#settings-title", "settings.title"],
+    ["#settings-scheme-label", "settings.scheme"],
+    ["#settings-lang-label", "settings.language"],
+  ]) {
+    const el = $(sel);
+    if (el) el.textContent = t(text);
+  }
+  for (const b of $$("[data-close]")) b.textContent = t("common.close");
+}
+
+/* ---------- view ---------- */
+
+function paintMe() {
+  // Before /api/me resolves there is no name, and a bare "?" in the nav says nothing: leave the circle blank.
+  if (me) paintAvatar(me.avatar);
+}
+
+async function viewHome() {
+  app.innerHTML = `<div class="page-head"><h1>${esc(t("home.title"))}</h1></div>
+    <div class="stack">
+      <p class="muted">${esc(t("home.hint"))}</p>
+      <label class="btn btn-primary file">
+        <span id="upload-label">${esc(t("home.upload"))}</span>
+        <input type="file" id="upload-input" class="file-input">
+      </label>
+      <div id="files" aria-live="polite"></div>
+    </div>`;
+
+  const files = $("#files");
+  const load = async () => {
+    const { files: list } = await api("/api/files");
+    files.innerHTML = list.length
+      ? `<div class="ledger">${list.map((f) => `
+        <div class="ledger-row">
+          <span class="name">${esc(f.name)}</span>
+          <span class="amount muted">${esc(bytes(f.size))}</span>
+          <span class="note">
+            <a href="/img/${esc(f.key)}?download" download>${esc(t("home.download"))}</a>
+            · <button type="button" class="btn-quiet link" data-delete="${esc(f.key)}" data-name="${esc(f.name)}">${esc(t("common.delete"))}</button>
+          </span>
+        </div>`).join("")}</div>`
+      : `<p class="empty">${esc(t("home.empty"))}</p>`;
+  };
+
+  files.onclick = async (e) => {
+    const btn = e.target.closest("[data-delete]");
+    if (!btn || !confirm(t("home.deleteConfirm", { name: btn.dataset.name }))) return;
+    try {
+      await api("/api/files", { method: "DELETE", body: JSON.stringify({ key: btn.dataset.delete }) });
+      await load();
+    } catch (err) { fail(err); }
+  };
+
+  $("#upload-input").onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > FILE_LIMIT) return alert(t("error.fileSize"));
+    const fd = new FormData();
+    fd.append("file", file);
+    e.target.value = "";
+    const hint = $("#upload-label");
+    hint.textContent = t("home.uploading");
+    try {
+      await api("/api/files", { method: "POST", body: fd });
+      await load();
+    } catch (err) { fail(err); }
+    finally { hint.textContent = t("home.upload"); }
+  };
+
+  await load();
+}
+
+async function render() {
+  paintChrome();
+  paintMe();
+  app.innerHTML = `<div class="stack" aria-busy="true"><div class="skeleton" style="width:45%"></div><div class="skeleton" style="width:75%"></div></div>`;
+  try {
+    if (!me) me = await api("/api/me");
+    $("#me").title = me.name;
+    paintMe();
+    await viewHome();
+  } catch (err) {
+    if (err.message !== "unauthenticated") app.innerHTML = `<p class="error">${esc(errorText(err.message))}</p>`;
+  }
+}
+
+/* ---------- wiring ---------- */
+
+function bindNav() {
+  $("#logout").onclick = () => { location.href = "/cdn-cgi/access/logout"; };
+  $("#me").onclick = () => openProfile().catch(fail);
+  $("#settings").onclick = openSettings;
+  $("#home").onclick = (e) => {
+    e.preventDefault();
+    if (location.pathname === "/") render();
+    else location.href = "/";
+  };
+}
+
+// Backdrop tap closes a dialog. Track where the press started so a drag selection that ends over the
+// backdrop does not close it.
+let pressedBackdrop = null;
+document.addEventListener("pointerdown", (e) => {
+  const d = e.target;
+  if (!(d instanceof HTMLDialogElement)) { pressedBackdrop = null; return; }
+  const r = d.getBoundingClientRect();
+  pressedBackdrop = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom ? d : null;
+});
+document.addEventListener("click", (e) => {
+  const closer = e.target.closest?.("[data-close]");
+  if (closer) $("#" + closer.dataset.close)?.close();
+  if (pressedBackdrop && e.target === pressedBackdrop) pressedBackdrop.close();
+  pressedBackdrop = null;
+});
+
+// Shortcuts act on what is on screen; a dialog or a text field keeps its own keys.
+document.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.key === "Escape") return;
+  if (e.target instanceof HTMLElement && e.target.closest("input, select, textarea, dialog")) return;
+  if (e.key === "?") { e.preventDefault(); openSettings(); }
+  else if (e.key === "t") {
+    e.preventDefault();
+    const i = SCHEMES.findIndex((s) => s.id === scheme);
+    applyScheme(SCHEMES[(i + 1) % SCHEMES.length].id);
+    paintSettings();
+  } else if (e.key === "u" && location.pathname === "/") {
+    e.preventDefault();
+    $("#upload-input")?.click();
+  }
+});
+
+window.addEventListener("popstate", render);
+
+bindNav();
+applyScheme(scheme, false);
+applyLang(lang, false);
+
+render();
+paintNotify();
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
