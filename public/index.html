@@ -161,6 +161,8 @@ function applyLang(code, repaint = true) {
 
 // A 25 MB upload can outlive the default BodyStreamBuffer; the Worker rejects anything over 25 MB anyway.
 const FILE_LIMIT = 25 * 1024 * 1024;
+// Matches `MAX_IMAGE` in the Worker: checking here saves an upload the server would only refuse.
+const AVATAR_LIMIT = 8 * 1024 * 1024;
 
 async function api(path, opts = {}) {
   const res = await fetch(path, { headers: opts.body instanceof FormData ? {} : { "content-type": "application/json" }, ...opts });
@@ -300,9 +302,20 @@ $("#profile-form").onsubmit = async (e) => {
   } catch (err) { fail(err); }
 };
 
+// The picker is the only way a file reaches the form, so one check here covers both the preview and the
+// upload: an image the Worker would refuse never enters the input, and the preview never shows it.
 $("#profile-avatar-input").onchange = (e) => {
-  const file = e.target.files[0];
-  if (file) previewAvatar(file);
+  const input = e.target;
+  const file = input.files[0];
+  if (!file) return;
+  const problem = !file.type.startsWith("image/") ? "error.imageType"
+    : file.size > AVATAR_LIMIT ? "error.imageSize" : null;
+  if (problem) {
+    input.value = "";
+    previewAvatar(null);
+    return alert(t(problem));
+  }
+  previewAvatar(file);
 };
 
 $("#profile-avatar-remove").onclick = async () => {

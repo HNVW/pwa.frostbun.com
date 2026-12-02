@@ -12,7 +12,7 @@
     {
       "binding": "DB",
       "database_name": "pwa",
-      "database_id": "REPLACE_AFTER_D1_CREATE"
+      "database_id": "f73fecbb-0763-46ee-86af-8e773b0ee673"
     }
   ],
   "r2_buckets": [
