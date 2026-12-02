@@ -76,9 +76,18 @@ typechecks. Add the VAPID variables to `.dev.vars` to exercise push locally.
 
 ## Deploy
 
-`.github/workflows/deploy.yml` runs on push to `master`: installs with Bun, applies pending migrations,
-then `wrangler deploy`. It needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the repo secrets.
-It creates no resources — see step 2 for why.
+`.github/workflows/deploy.yml` runs `wrangler deploy` on push to `master`. It needs
+`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the repo secrets.
+
+It neither creates resources nor applies migrations: both are one-time or schema-changing acts, and a
+deploy that runs them can place a database in the wrong region or mutate data with nobody watching. Run
+them yourself:
+
+```
+bun run db:migrate   # wrangler d1 migrations apply pwa --remote
+```
+
+Deploys the current `wrangler.jsonc`; it does not touch D1.
 
 ## Routes
 
