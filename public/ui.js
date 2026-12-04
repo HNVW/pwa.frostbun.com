@@ -50,7 +50,8 @@ function buildConfirm() {
     </form>`;
   confirmEl.querySelector("[data-confirm-ok]").addEventListener("click", () => settleConfirm(true));
   confirmEl.querySelector("[data-confirm-cancel]").addEventListener("click", () => settleConfirm(false));
-  // Escape and a backdrop tap both close the dialog natively; the close event is the one path out.
+  // Escape closes natively; a backdrop tap is closed by the document listener in index.html. Neither
+  // fires the OK handler, so `close` is the single path that resolves false.
   confirmEl.addEventListener("close", () => settleConfirm(false));
   document.body.append(confirmEl);
 }
