@@ -1,4 +1,4 @@
-// Guard: the app never opens a native browser dialog. See AGENTS.md.
+// Guard: the app never opens a native browser dialog (README, "In-app feedback").
 // A plain file scan, not a render test: any `alert(`/`confirm(`/`prompt(` in shipped client code fails.
 import { test, expect } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";

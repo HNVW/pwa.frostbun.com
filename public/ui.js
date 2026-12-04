@@ -2,7 +2,7 @@
 //
 // The browser's own alert, confirm and prompt dialogs open chrome around the page: unstyled, untranslated,
 // and they block the event loop. This module replaces them with the app's own toast and one confirm dialog,
-// so any module can call toast(text) or `await confirmAction({...})`. See AGENTS.md.
+// so any module can call toast(text) or `await confirmAction({...})`.
 
 const TOAST_MS = 2600;
 
