@@ -94,6 +94,7 @@
 
 <script type="module">
 import { DICTS, ERROR_KEYS, LANGUAGES, SCHEMES } from "/i18n.js";
+import { toast, confirmAction } from "/ui.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -176,7 +177,7 @@ async function api(path, opts = {}) {
 }
 
 function fail(err) {
-  alert(err.message === "unauthenticated" ? t("push.notSignedIn") : errorText(err.message || String(err)));
+  toast(err.message === "unauthenticated" ? t("push.notSignedIn") : errorText(err.message || String(err)));
 }
 
 /* ---------- notifications ---------- */
@@ -216,8 +217,8 @@ async function disablePush() {
 
 async function togglePush() {
   const state = await pushState().catch(() => "unsupported");
-  if (state === "unsupported") return alert(t("push.unsupported"));
-  if (state === "blocked") return alert(t("push.blocked"));
+  if (state === "unsupported") return toast(t("push.unsupported"));
+  if (state === "blocked") return toast(t("push.blocked"));
   try {
     if (state === "on") await disablePush();
     else if (!(await enablePush())) return;
@@ -240,8 +241,8 @@ async function paintNotify() {
   test.hidden = state !== "on";
   test.onclick = async () => {
     try {
-      const { sent } = await api("/api/push/test", { method: "POST", body: "{}" });
-      alert(sent ? t("settings.testPushSent") : t("push.unconfigured"));
+      const { sent } = await api("/api/push/test", { method: "POST", body: JSON.stringify({ lang }) });
+      toast(sent ? t("settings.testPushSent") : t("push.unconfigured"));
     } catch (err) { fail(err); }
   };
 }
@@ -285,7 +286,7 @@ $("#profile-form").onsubmit = async (e) => {
   const f = e.target;
   try {
     const name = f.elements.name.value.trim();
-    if (!name) return alert(t("error.name"));
+    if (!name) return toast(t("error.name"));
     me = await api("/api/me", { method: "PATCH", body: JSON.stringify({ name }) });
     const file = f.elements.avatar.files[0];
     if (file) {
@@ -313,7 +314,7 @@ $("#profile-avatar-input").onchange = (e) => {
   if (problem) {
     input.value = "";
     previewAvatar(null);
-    return alert(t(problem));
+    return toast(t(problem));
   }
   previewAvatar(file);
 };
@@ -448,7 +449,14 @@ async function viewHome() {
 
   files.onclick = async (e) => {
     const btn = e.target.closest("[data-delete]");
-    if (!btn || !confirm(t("home.deleteConfirm", { name: btn.dataset.name }))) return;
+    if (!btn) return;
+    const ok = await confirmAction({
+      message: t("home.deleteConfirm", { name: btn.dataset.name }),
+      okLabel: t("common.delete"),
+      cancelLabel: t("common.cancel"),
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await api("/api/files", { method: "DELETE", body: JSON.stringify({ key: btn.dataset.delete }) });
       await load();
@@ -458,7 +466,7 @@ async function viewHome() {
   $("#upload-input").onchange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    if (file.size > FILE_LIMIT) return alert(t("error.fileSize"));
+    if (file.size > FILE_LIMIT) return toast(t("error.fileSize"));
     const fd = new FormData();
     fd.append("file", file);
     e.target.value = "";
