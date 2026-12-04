@@ -73,6 +73,8 @@ export const DICTS = {
     "error.file": "Choose a file first.",
     "error.fileSize": "Files must be under 25 MB.",
     "error.fileName": "That file name is not allowed.",
+    "error.pushSubscription": "This browser's notification subscription is not valid. Turn notifications off and on again.",
+    "error.invalidInput": "The app sent a request the server refused. Reload and try again.",
   },
 
   "vi-vn": {
@@ -147,6 +149,8 @@ export const DICTS = {
     "error.file": "Chọn một tệp trước.",
     "error.fileSize": "Tệp phải nhỏ hơn 25 MB.",
     "error.fileName": "Tên tệp này không được phép.",
+    "error.pushSubscription": "Đăng ký thông báo của trình duyệt này không hợp lệ. Tắt rồi bật lại thông báo.",
+    "error.invalidInput": "Ứng dụng đã gửi một yêu cầu bị máy chủ từ chối. Tải lại và thử lần nữa.",
   },
 };
 
@@ -160,6 +164,10 @@ export const ERROR_KEYS = {
   "only images are allowed": "error.imageType",
   "file field required": "error.file",
   "file must be under 25 MB": "error.fileSize",
+  "push is not configured": "push.unconfigured",
+  "invalid subscription": "error.pushSubscription",
+  "endpoint required": "error.invalidInput",
+  "invalid id": "error.invalidInput",
 };
 
 // One lookup for the client and the Worker: the requested language, then English, then the key itself.
