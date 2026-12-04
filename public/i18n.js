@@ -29,6 +29,8 @@ export const DICTS = {
     "settings.notifications": "Notifications",
     "settings.testPush": "Send a test notification",
     "settings.testPushSent": "Sent.",
+    "push.testTitle": "PWA template",
+    "push.testBody": "Notifications are working.",
     "settings.language": "Language",
     "settings.scheme": "Colour scheme",
     "settings.default": "default",
@@ -101,6 +103,8 @@ export const DICTS = {
     "settings.notifications": "Thông báo",
     "settings.testPush": "Gửi thông báo thử",
     "settings.testPushSent": "Đã gửi.",
+    "push.testTitle": "Mẫu PWA",
+    "push.testBody": "Thông báo đang hoạt động.",
     "settings.language": "Ngôn ngữ",
     "settings.scheme": "Bảng màu",
     "settings.default": "mặc định",
@@ -157,6 +161,13 @@ export const ERROR_KEYS = {
   "file field required": "error.file",
   "file must be under 25 MB": "error.fileSize",
 };
+
+// One lookup for the client and the Worker: the requested language, then English, then the key itself.
+// `params` fills `{name}` placeholders; a missing param leaves its placeholder alone.
+export function translate(lang, key, params) {
+  const s = DICTS[lang]?.[key] ?? DICTS["en-us"][key] ?? key;
+  return params ? s.replace(/\{(\w+)\}/g, (m, k) => (k in params ? String(params[k]) : m)) : s;
+}
 
 export const LANGUAGES = [
   { code: "vi-vn", label: "Tiếng Việt" },

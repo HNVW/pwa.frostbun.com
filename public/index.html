@@ -93,7 +93,7 @@
 </dialog>
 
 <script type="module">
-import { DICTS, ERROR_KEYS, LANGUAGES, SCHEMES } from "/i18n.js";
+import { DICTS, ERROR_KEYS, LANGUAGES, SCHEMES, translate } from "/i18n.js";
 import { toast, confirmAction } from "/ui.js";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -114,12 +114,7 @@ function autofocusIn(dlg) {
 const DEFAULT_LANG = "vi-vn";
 let lang = (localStorage.getItem("lang") || DEFAULT_LANG).toLowerCase();
 if (!DICTS[lang]) lang = DEFAULT_LANG;
-const TEXT_PARAMS = /\{(\w+)\}/g;
-
-function t(key, params) {
-  const s = DICTS[lang][key] ?? DICTS["en-us"][key] ?? key;
-  return params ? s.replace(TEXT_PARAMS, (m, k) => (k in params ? String(params[k]) : m)) : s;
-}
+const t = (key, params) => translate(lang, key, params);
 
 // Unknown API strings still surface: show the server text rather than a bare "error".
 function errorText(message) {

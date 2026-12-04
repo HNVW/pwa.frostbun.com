@@ -8,6 +8,8 @@ export interface Env {
 }
 
 import { buildPushPayload } from "@block65/webcrypto-web-push";
+// One dictionary for the client and the Worker: the test notification's copy is a UI string like any other.
+import { translate } from "../public/i18n.js";
 
 type Handler = (c: Ctx) => Promise<Response>;
 type Ctx = { req: Request; env: Env; url: URL; email: string; p: string[]; ctx: ExecutionContext };
@@ -251,20 +253,14 @@ on("DELETE", "/api/push/subscribe", async ({ req, env, email }) => {
   return json({ deleted: meta.changes });
 });
 
-// The test push is the only message the Worker composes itself, so its copy lives here and follows the
-// language the app is showing: a Vietnamese UI must not receive an English notification.
-const TEST_PUSH = {
-  "vi-vn": { title: "Mẫu PWA", body: "Thông báo đang hoạt động." },
-  "en-us": { title: "PWA template", body: "Notifications are working." },
-} as const;
-
-export const testPushCopy = (lang: unknown) => TEST_PUSH[lang as keyof typeof TEST_PUSH] ?? TEST_PUSH["en-us"];
-
-// A one-shot self-check: proves the VAPID secrets and the browser subscription both work.
+// A one-shot self-check: proves the VAPID secrets and the browser subscription both work. The copy follows
+// the language the app is showing: a Vietnamese UI must not receive an English notification.
 on("POST", "/api/push/test", async ({ req, env, email }) => {
   if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT) return error("push is not configured", 409);
-  const copy = testPushCopy((await jsonBody(req)).lang);
-  const sent = await sendPush(env, [email], copy.title, copy.body, "/");
+  // The body stream reads once: take `lang` from the single parse.
+  const { lang } = await jsonBody(req);
+  const locale = typeof lang === "string" ? lang : "";
+  const sent = await sendPush(env, [email], translate(locale, "push.testTitle"), translate(locale, "push.testBody"), "/");
   return json({ sent });
 });
 
