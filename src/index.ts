@@ -251,10 +251,20 @@ on("DELETE", "/api/push/subscribe", async ({ req, env, email }) => {
   return json({ deleted: meta.changes });
 });
 
+// The test push is the only message the Worker composes itself, so its copy lives here and follows the
+// language the app is showing: a Vietnamese UI must not receive an English notification.
+const TEST_PUSH = {
+  "vi-vn": { title: "Mẫu PWA", body: "Thông báo đang hoạt động." },
+  "en-us": { title: "PWA template", body: "Notifications are working." },
+} as const;
+
+export const testPushCopy = (lang: unknown) => TEST_PUSH[lang as keyof typeof TEST_PUSH] ?? TEST_PUSH["en-us"];
+
 // A one-shot self-check: proves the VAPID secrets and the browser subscription both work.
-on("POST", "/api/push/test", async ({ env, email }) => {
+on("POST", "/api/push/test", async ({ req, env, email }) => {
   if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT) return error("push is not configured", 409);
-  const sent = await sendPush(env, [email], "PWA template", "Notifications are working.", "/");
+  const copy = testPushCopy((await jsonBody(req)).lang);
+  const sent = await sendPush(env, [email], copy.title, copy.body, "/");
   return json({ sent });
 });
 
